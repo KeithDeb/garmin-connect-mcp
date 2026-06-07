@@ -353,6 +353,16 @@ export class GarminClient {
     });
   }
 
+  async getNutritionData(date: Date) {
+    return await this.retryWithReauth(async () => {
+      const client = await this.initialize();
+      const dateString = date.toISOString().split('T')[0];
+      return await (client as unknown as ExtendedGarminClient).client.get(
+        `https://connectapi.garmin.com/nutrition-service/meals/${dateString}`
+      );
+    });
+  }
+
   async getUserProfile() {
     return await this.retryWithReauth(async () => {
       const client = await this.initialize();

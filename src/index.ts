@@ -184,6 +184,20 @@ class GarminConnectMCPServer {
             },
           },
           {
+            name: "get_nutrition_data",
+            description: "Get daily nutrition log: meal goals and macros (calories, protein, fat, carbs) for a specific date",
+            inputSchema: {
+              type: "object",
+              properties: {
+                date: {
+                  type: "string",
+                  description: "Date in YYYY-MM-DD format (defaults to today)",
+                  pattern: "^\\d{4}-\\d{2}-\\d{2}$",
+                },
+              },
+            },
+          },
+          {
             name: "get_activities",
             description: "Get list of recent activities with optional filtering and pagination",
             inputSchema: {
@@ -512,6 +526,9 @@ class GarminConnectMCPServer {
             break;
           case "get_hydration_data":
             result = await this.healthTools.getHydrationData(request.params.arguments || {});
+            break;
+          case "get_nutrition_data":
+            result = await this.healthTools.getNutritionData(request.params.arguments || {});
             break;
           case "get_activities":
             result = await this.activityTools.getActivities(request.params.arguments || {});

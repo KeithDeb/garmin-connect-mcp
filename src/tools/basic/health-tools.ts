@@ -28,7 +28,8 @@ import {
   GetHealthMetricsParams,
   GetHeartRateDataParams,
   GetWeightDataParams,
-  GetHydrationDataParams
+  GetHydrationDataParams,
+  GetNutritionDataParams
 } from '../../types/tool-params.js';
 
 export class HealthTools extends BaseDirectTool {
@@ -437,6 +438,23 @@ export class HealthTools extends BaseDirectTool {
 
     } catch (error) {
       return this.createErrorResponse(formatError('api', 'get hydration data', error instanceof Error ? error : 'Unknown error'));
+    }
+  }
+
+  async getNutritionData(params: GetNutritionDataParams): Promise<ToolResult> {
+    const date = params?.date ? new Date(params.date) : new Date();
+
+    try {
+      const data = await this.garminClient.getNutritionData(date);
+
+      return {
+        content: [{
+          type: "text" as const,
+          text: JSON.stringify(data, null, 2)
+        }]
+      };
+    } catch (error) {
+      return this.createErrorResponse(formatError('api', 'get nutrition data', error instanceof Error ? error : 'Unknown error'));
     }
   }
 }
