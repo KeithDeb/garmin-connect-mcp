@@ -29,7 +29,8 @@ import {
   GetHeartRateDataParams,
   GetWeightDataParams,
   GetHydrationDataParams,
-  GetNutritionDataParams
+  GetFoodLogParams,
+  GetMealTargetsParams
 } from '../../types/tool-params.js';
 
 export class HealthTools extends BaseDirectTool {
@@ -441,11 +442,11 @@ export class HealthTools extends BaseDirectTool {
     }
   }
 
-  async getNutritionData(params: GetNutritionDataParams): Promise<ToolResult> {
+  async getFoodLog(params: GetFoodLogParams): Promise<ToolResult> {
     const date = params?.date ? new Date(params.date) : new Date();
 
     try {
-      const data = await this.garminClient.getNutritionData(date);
+      const data = await this.garminClient.getFoodLog(date);
 
       return {
         content: [{
@@ -454,7 +455,24 @@ export class HealthTools extends BaseDirectTool {
         }]
       };
     } catch (error) {
-      return this.createErrorResponse(formatError('api', 'get nutrition data', error instanceof Error ? error : 'Unknown error'));
+      return this.createErrorResponse(formatError('api', 'get food log', error instanceof Error ? error : 'Unknown error'));
+    }
+  }
+
+  async getMealTargets(params: GetMealTargetsParams): Promise<ToolResult> {
+    const date = params?.date ? new Date(params.date) : new Date();
+
+    try {
+      const data = await this.garminClient.getMealTargets(date);
+
+      return {
+        content: [{
+          type: "text" as const,
+          text: JSON.stringify(data, null, 2)
+        }]
+      };
+    } catch (error) {
+      return this.createErrorResponse(formatError('api', 'get meal targets', error instanceof Error ? error : 'Unknown error'));
     }
   }
 }
