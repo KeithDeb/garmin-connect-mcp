@@ -443,16 +443,55 @@ export class HealthTools extends BaseDirectTool {
   }
 
   async getFoodLog(params: GetFoodLogParams): Promise<ToolResult> {
-    const date = params?.date ? new Date(params.date) : new Date();
+    let dateString: string;
+    if (params?.date) {
+      const parsed = new Date(params.date);
+      if (isNaN(parsed.getTime())) {
+        return this.createErrorResponse(formatError('validation', 'date', `"${params.date}" is not a valid date`));
+      }
+      dateString = params.date;
+    } else {
+      const now = new Date();
+      dateString = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    }
 
     try {
-      const data = await this.garminClient.getFoodLog(date);
+      const data = await this.garminClient.getFoodLog(dateString) as Record<string, unknown>;
+
+      if (!data || (Array.isArray(data) && data.length === 0)) {
+        return {
+          content: [{ type: "text" as const, text: `No food log data available for ${dateString}` }]
+        };
+      }
+
+      const summary = (data.nutritionSummary as Record<string, unknown>)
+        ?.totalNutritionSummary as Record<string, unknown> | undefined;
+
+      const processedData = {
+        date: dateString,
+        foodLog: removeEmptyValues({
+          totalCalories: data.totalCalories,
+          macros: summary ? removeEmptyValues({
+            protein: summary.protein,
+            carbs: summary.carbohydrate,
+            fat: summary.fat,
+            fiber: summary.fiber,
+            sugar: summary.sugar,
+            sodium: summary.sodium
+          }) : undefined,
+          meals: Array.isArray(data.meals)
+            ? (data.meals as Record<string, unknown>[]).map(m => removeEmptyValues({
+                name: m.mealTypeName,
+                calories: m.totalCalories
+              }))
+            : undefined
+        })
+      };
+
+      const cleanedData = removeEmptyValues(processedData);
 
       return {
-        content: [{
-          type: "text" as const,
-          text: JSON.stringify(data, null, 2)
-        }]
+        content: [{ type: "text" as const, text: JSON.stringify(cleanedData, null, 2) }]
       };
     } catch (error) {
       return this.createErrorResponse(formatError('api', 'get food log', error instanceof Error ? error : 'Unknown error'));
@@ -460,16 +499,41 @@ export class HealthTools extends BaseDirectTool {
   }
 
   async getMealTargets(params: GetMealTargetsParams): Promise<ToolResult> {
-    const date = params?.date ? new Date(params.date) : new Date();
+    let dateString: string;
+    if (params?.date) {
+      const parsed = new Date(params.date);
+      if (isNaN(parsed.getTime())) {
+        return this.createErrorResponse(formatError('validation', 'date', `"${params.date}" is not a valid date`));
+      }
+      dateString = params.date;
+    } else {
+      const now = new Date();
+      dateString = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    }
 
     try {
-      const data = await this.garminClient.getMealTargets(date);
+      const data = await this.garminClient.getMealTargets(dateString) as Record<string, unknown>;
+
+      if (!data || Object.keys(data).length === 0) {
+        return {
+          content: [{ type: "text" as const, text: `No meal targets available for ${dateString}` }]
+        };
+      }
+
+      const processedData = {
+        date: dateString,
+        targets: removeEmptyValues({
+          calories: data.caloriesToEat,
+          protein: data.proteinToEat,
+          carbs: data.carbsToEat,
+          fat: data.fatToEat
+        })
+      };
+
+      const cleanedData = removeEmptyValues(processedData);
 
       return {
-        content: [{
-          type: "text" as const,
-          text: JSON.stringify(data, null, 2)
-        }]
+        content: [{ type: "text" as const, text: JSON.stringify(cleanedData, null, 2) }]
       };
     } catch (error) {
       return this.createErrorResponse(formatError('api', 'get meal targets', error instanceof Error ? error : 'Unknown error'));

@@ -353,20 +353,19 @@ export class GarminClient {
     });
   }
 
-  async getFoodLog(date: Date) {
+  // The nutrition service is only available on connect.garmin.com/gc-api, not connectapi.garmin.com.
+  async getFoodLog(dateString: string) {
     return await this.retryWithReauth(async () => {
       const client = await this.initialize();
-      const dateString = date.toISOString().split('T')[0];
       return await (client as unknown as ExtendedGarminClient).client.get(
         `https://connect.garmin.com/gc-api/nutrition-service/food/logs/${dateString}`
       );
     });
   }
 
-  async getMealTargets(date: Date) {
+  async getMealTargets(dateString: string) {
     return await this.retryWithReauth(async () => {
       const client = await this.initialize();
-      const dateString = date.toISOString().split('T')[0];
       return await (client as unknown as ExtendedGarminClient).client.get(
         `https://connect.garmin.com/gc-api/nutrition-service/meals/${dateString}`
       );
